@@ -1,0 +1,115 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "trigger-marketing-workflow",
+        "options": {}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "model": "google/gemini-flash-2.0",
+        "prompt": "Generate a tagline, 3 service bullet points, and a call to action for a {{ $json.templateId }} for a {{ $json.industry }} business based on this prompt: {{ $json.prompt }}",
+        "options": {}
+      },
+      "name": "OpenRouter (Text)",
+      "type": "n8n-nodes-base.openRouter",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "prompt": "A minimalist background texture matching the color {{ $json.primaryColor }} for a professional marketing flyer.",
+        "options": {}
+      },
+      "name": "Gemini (Image)",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "templateId": "={{ $json.templateId }}",
+        "modifications": [
+          {
+            "name": "tagline",
+            "text": "={{ $node[\"OpenRouter (Text)\"].json[\"tagline\"] }}"
+          },
+          {
+            "name": "qr_code",
+            "image_url": "={{ $json.qrDataUrl }}"
+          }
+        ]
+      },
+      "name": "Bannerbear (Render)",
+      "type": "n8n-nodes-base.bannerbear",
+      "typeVersion": 1,
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "table": "assets",
+        "data": {
+          "name": "={{ $json.templateId }} Asset",
+          "url": "={{ $json.image_url }}",
+          "user_id": "={{ $json.user_id }}"
+        }
+      },
+      "name": "Supabase (Store)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1050, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "OpenRouter (Text)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter (Text)": {
+      "main": [
+        [
+          {
+            "node": "Gemini (Image)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (Image)": {
+      "main": [
+        [
+          {
+            "node": "Bannerbear (Render)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bannerbear (Render)": {
+      "main": [
+        [
+          {
+            "node": "Supabase (Store)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
